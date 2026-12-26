@@ -234,6 +234,23 @@ function setStatus(kind, text) {
 let controller = null;
 let currentJob = 0;
 
+// Android app (WebView) bridge: runs code natively on the device.
+const pendingNative = new Map();
+window.__nativeResult = (jobId, json) => {
+  const resolve = pendingNative.get(jobId);
+  if (resolve) {
+    pendingNative.delete(jobId);
+    resolve(JSON.parse(json));
+  }
+};
+function isNative() { return !!(window.AndroidBridge && window.AndroidBridge.start); }
+function runNative(jobId, language, code, stdin) {
+  return new Promise((resolve) => {
+    pendingNative.set(jobId, resolve);
+    window.AndroidBridge.start(jobId, language, code, stdin);
+  });
+}
+
 async function runCode() {
   if (running) return;
   const f = files.find((x) => x.id === activeId);
@@ -252,19 +269,32 @@ async function runCode() {
   const stdin = lang === 'python' ? $('stdin').value + '\n' : '';
 
   try {
-    const resp = await fetch('/api/run', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ language: lang, code: f.code, stdin }),
-      signal: controller.signal,
-    });
-    const data = await resp.json();
-    if (job !== currentJob) return;
+    let data;
+    if (isNative()) {
+      const t0 = performance.now();
+      data = await runNative(String(job), lang, f.code, stdin);
+      if (job !== currentJob) return;
+      if (data.error) {
+        print(data.error + '\n', 'err');
+        setStatus('err', 'Ошибка');
+        return;
+      }
+      data.ms = Math.round(performance.now() - t0);
+    } else {
+      const resp = await fetch('/api/run', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ language: lang, code: f.code, stdin }),
+        signal: controller.signal,
+      });
+      data = await resp.json();
+      if (job !== currentJob) return;
 
-    if (!resp.ok) {
-      print((data.error || 'Ошибка запуска') + '\n', 'err');
-      setStatus('err', 'Ошибка');
-      return;
+      if (!resp.ok) {
+        print((data.error || 'Ошибка запуска') + '\n', 'err');
+        setStatus('err', 'Ошибка');
+        return;
+      }
     }
     if (data.stdout) print(data.stdout);
     if (data.stderr) print((data.stdout && !data.stdout.endsWith('\n') ? '\n' : '') + data.stderr, 'err');
@@ -292,6 +322,7 @@ async function runCode() {
 
 function stopCode() {
   if (!running) return;
+  if (isNative() && window.AndroidBridge.stop) window.AndroidBridge.stop(String(currentJob));
   currentJob++;
   if (controller) controller.abort();
   running = false;

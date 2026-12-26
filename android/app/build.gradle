@@ -1,0 +1,52 @@
+plugins {
+    id 'com.android.application'
+    id 'com.chaquo.python'
+}
+
+android {
+    namespace 'com.luadroid.ide'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.luadroid.ide"
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+        ndk {
+            abiFilters "arm64-v8a"
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    packaging {
+        jniLibs {
+            // Luau is started as a separate process, so it must be a real file on disk.
+            useLegacyPackaging = true
+        }
+    }
+
+    sourceSets {
+        main {
+            assets.srcDirs += [file("$buildDir/generated/webui")]
+        }
+    }
+}
+
+def syncWebUi = tasks.register("syncWebUi", Copy) {
+    from("${rootProject.projectDir}/../public")
+    into("$buildDir/generated/webui")
+}
+tasks.named("preBuild") {
+    dependsOn(syncWebUi)
+}
+
+chaquopy {
+    defaultConfig {
+        version = "3.12"
+    }
+}
