@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>LuauDroid IDE</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">Λ</span>
+        <span class="brand-name">LuauDroid</span>
+        <span class="brand-sub">IDE для Python и Luau</span>
+      </div>
+      <div class="actions">
+        <button id="btnExamples" class="btn ghost" title="Добавить примеры">Примеры</button>
+        <button id="btnSave" class="btn ghost" title="Сохранить файл (Ctrl+S)">Сохранить</button>
+        <button id="btnStop" class="btn danger" title="Остановить" disabled>Стоп</button>
+        <button id="btnRun" class="btn primary" title="Запустить (Ctrl+Enter)">▶ Запуск</button>
+      </div>
+    </header>
+
+    <nav class="tabs" id="tabs" aria-label="Файлы"></nav>
+
+    <main class="editor-wrap">
+      <div id="editor"></div>
+    </main>
+
+    <section class="console" id="console">
+      <div class="console-head">
+        <div class="console-title">
+          <span id="statusDot" class="dot"></span>
+          <span id="statusText">Готов</span>
+        </div>
+        <button id="btnClear" class="btn tiny ghost">Очистить</button>
+      </div>
+      <pre id="output" class="output" aria-live="polite"></pre>
+      <div class="stdin-row">
+        <label for="stdin">Ввод</label>
+        <input id="stdin" type="text" placeholder="Текст для stdin (передаётся в программу)" autocomplete="off" spellcheck="false" />
+      </div>
+    </section>
+  </div>
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
